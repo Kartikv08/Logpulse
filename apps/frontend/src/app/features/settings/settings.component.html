@@ -1,0 +1,298 @@
+<div class="topbar">
+  <div class="topbar-title">LOGPULSE <span>/ Settings</span></div>
+  <div class="topbar-spacer"></div>
+  <button class="save-btn" (click)="save()">Save Changes</button>
+</div>
+
+<div class="content">
+  <!-- Settings nav -->
+  <div class="settings-nav">
+    <div class="nav-section-title">PROJECT</div>
+    <div class="settings-nav-item" [class.active]="section === 'general'" (click)="section = 'general'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      General
+    </div>
+    <div class="settings-nav-item" [class.active]="section === 'ingest'" (click)="section = 'ingest'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Ingest & SDK
+    </div>
+    <div class="settings-nav-item" [class.active]="section === 'retention'" (click)="section = 'retention'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Retention
+    </div>
+    <div class="nav-gap"></div>
+    <div class="nav-section-title">INTEGRATIONS</div>
+    <div class="settings-nav-item" [class.active]="section === 'alerts'" (click)="section = 'alerts'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      Alert Channels
+    </div>
+    <div class="settings-nav-item" [class.active]="section === 'kafka'" (click)="section = 'kafka'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M5.34 18.66l-1.41 1.41"/></svg>
+      Kafka / Queue
+    </div>
+    <div class="nav-gap"></div>
+    <div class="nav-section-title">ACCOUNT</div>
+    <div class="settings-nav-item" [class.active]="section === 'team'" (click)="section = 'team'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      Team & RBAC
+    </div>
+    <div class="settings-nav-item" [class.active]="section === 'api'" (click)="section = 'api'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+      API Keys
+    </div>
+  </div>
+
+  <!-- Settings main -->
+  <div class="settings-main">
+
+    <!-- General -->
+    <ng-container *ngIf="section === 'general'">
+      <div class="settings-section" *ngIf="!loading() && !project()">
+        <div class="section-head">
+          <div class="section-title">Create your first project</div>
+          <div class="section-sub">A project holds one API key and one stream of logs — usually one per app or environment</div>
+        </div>
+        <div class="section-body">
+          <div class="field-row">
+            <div><div class="field-label">Project Name</div><div class="field-hint">e.g. "checkout-service" or "my-app-production"</div></div>
+            <input class="field-input" [(ngModel)]="cfg.projectName" placeholder="my-app" />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Environment</div></div>
+            <select class="select-input" [(ngModel)]="cfg.environment">
+              <option value="production">production</option>
+              <option value="staging">staging</option>
+              <option value="development">development</option>
+            </select>
+          </div>
+          <div class="divider"></div>
+          <div class="add-key-btn" (click)="createProject()">+ Create Project</div>
+        </div>
+      </div>
+
+      <div class="settings-section" *ngIf="project()">
+        <div class="section-head">
+          <div class="section-title">Project Settings</div>
+          <div class="section-sub">Configure your LogPulse project details and environment</div>
+        </div>
+        <div class="section-body">
+          <div class="field-row">
+            <div><div class="field-label">Project Name</div><div class="field-hint">Displayed in the dashboard header</div></div>
+            <input class="field-input" [(ngModel)]="cfg.projectName" />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Environment</div><div class="field-hint">Tags all ingested logs — set at project creation</div></div>
+            <input class="field-input" [value]="cfg.environment" readonly />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Timezone</div><div class="field-hint">Used for log timestamps display</div></div>
+            <select class="select-input" [(ngModel)]="cfg.timezone">
+              <option value="UTC">UTC</option>
+              <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+              <option value="America/New_York">America/New_York (EST)</option>
+              <option value="Europe/London">Europe/London (GMT)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Ingest -->
+    <ng-container *ngIf="section === 'ingest'">
+      <div class="settings-section" *ngIf="!loading() && !project()">
+        <div class="section-head">
+          <div class="section-title">No project yet</div>
+          <div class="section-sub">Create a project in the General tab first — its API key will appear here.</div>
+        </div>
+      </div>
+      <div class="settings-section" *ngIf="project() as p">
+        <div class="section-head">
+          <div class="section-title">Ingest & SDK</div>
+          <div class="section-sub">API key and endpoint for sending logs from "{{ p.name }}"</div>
+        </div>
+        <div class="section-body">
+          <div class="field-row">
+            <div><div class="field-label">API Key</div><div class="field-hint">Send this in the x-api-key header</div></div>
+            <div class="key-row">
+              <input class="field-input" [type]="showKey ? 'text' : 'password'" [value]="p.apiKey" readonly />
+              <div class="act-btn" (click)="showKey = !showKey">{{ showKey ? 'Hide' : 'Show' }}</div>
+              <div class="act-btn" (click)="copyKey()">Copy</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Ingest Endpoint</div><div class="field-hint">POST logs here from your services</div></div>
+            <input class="field-input" [value]="ingestEndpoint" readonly />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Max Batch Size</div><div class="field-hint">Max logs per single POST request</div></div>
+            <input class="field-input" type="number" [(ngModel)]="cfg.batchSize" />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">curl example</div><div class="field-hint">Quick way to verify the connection</div></div>
+            <div class="code-block">
+              <pre>{{ curlSnippet }}</pre>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Node.js example</div><div class="field-hint">No published SDK package yet — POST directly, or wrap this in your own client</div></div>
+            <div class="code-block">
+              <pre>{{ nodeSnippet }}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Retention -->
+    <ng-container *ngIf="section === 'retention'">
+      <div class="settings-section">
+        <div class="section-head">
+          <div class="section-title">Data Retention</div>
+          <div class="section-sub">Control how long log data is stored in ClickHouse</div>
+        </div>
+        <div class="section-body">
+          <div class="field-row">
+            <div><div class="field-label">Retention Period</div><div class="field-hint">Logs older than this are deleted automatically</div></div>
+            <select class="select-input" [(ngModel)]="cfg.retentionDays">
+              <option value="7">7 days</option>
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+              <option value="90">90 days</option>
+              <option value="365">1 year</option>
+            </select>
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Compress after</div><div class="field-hint">Older data is stored compressed (LZ4)</div></div>
+            <select class="select-input" [(ngModel)]="cfg.compressAfterDays">
+              <option value="1">1 day</option>
+              <option value="3">3 days</option>
+              <option value="7">7 days</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Alert Channels -->
+    <ng-container *ngIf="section === 'alerts'">
+      <div class="settings-section">
+        <div class="section-head">
+          <div class="section-title">Alert Channels</div>
+          <div class="section-sub">Where to send notifications when alert rules fire</div>
+        </div>
+        <div class="section-body">
+          <div class="field-row">
+            <div><div class="field-label">Slack Webhook</div><div class="field-hint">Paste your Incoming Webhook URL</div></div>
+            <input class="field-input" [(ngModel)]="cfg.slackWebhook" placeholder="https://hooks.slack.com/services/…" />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Email</div><div class="field-hint">Alert notifications email address</div></div>
+            <input class="field-input" [(ngModel)]="cfg.alertEmail" placeholder="ops-team@yourcompany.com" />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">PagerDuty Key</div><div class="field-hint">Integration key from PagerDuty service</div></div>
+            <input class="field-input" [(ngModel)]="cfg.pagerdutyKey" placeholder="abc123…" />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Notify on CRITICAL</div></div>
+            <div class="toggle-row">
+              <div class="toggle" [class.on]="cfg.notifyCritical" (click)="cfg.notifyCritical = !cfg.notifyCritical">
+                <div class="toggle-knob"></div>
+              </div>
+              <div class="toggle-label">{{ cfg.notifyCritical ? 'Enabled' : 'Disabled' }}</div>
+            </div>
+          </div>
+          <div class="field-row">
+            <div><div class="field-label">Notify on HIGH</div></div>
+            <div class="toggle-row">
+              <div class="toggle" [class.on]="cfg.notifyHigh" (click)="cfg.notifyHigh = !cfg.notifyHigh">
+                <div class="toggle-knob"></div>
+              </div>
+              <div class="toggle-label">{{ cfg.notifyHigh ? 'Enabled' : 'Disabled' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Kafka -->
+    <ng-container *ngIf="section === 'kafka'">
+      <div class="settings-section">
+        <div class="section-head">
+          <div class="section-title">Kafka / Queue Settings</div>
+          <div class="section-sub">Configure the message queue for log ingestion pipeline</div>
+        </div>
+        <div class="section-body">
+          <div class="field-row">
+            <div><div class="field-label">Kafka Brokers</div><div class="field-hint">Comma-separated list of broker hosts</div></div>
+            <input class="field-input" [(ngModel)]="cfg.kafkaBrokers" placeholder="localhost:9092" />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Topic Partitions</div><div class="field-hint">Number of partitions per project topic</div></div>
+            <input class="field-input" type="number" [(ngModel)]="cfg.kafkaPartitions" />
+          </div>
+          <div class="divider"></div>
+          <div class="field-row">
+            <div><div class="field-label">Compression</div></div>
+            <select class="select-input" [(ngModel)]="cfg.kafkaCompression">
+              <option value="lz4">LZ4 (recommended)</option>
+              <option value="snappy">Snappy</option>
+              <option value="gzip">GZIP</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- API Keys -->
+    <ng-container *ngIf="section === 'api'">
+      <div class="settings-section" *ngIf="!loading() && !project()">
+        <div class="section-head">
+          <div class="section-title">No project yet</div>
+          <div class="section-sub">Create a project in the General tab first.</div>
+        </div>
+      </div>
+      <div class="settings-section" *ngIf="project()">
+        <div class="section-head">
+          <div class="section-title">API Keys</div>
+          <div class="section-sub">Extra named keys beyond the project's default key, for revoking access per-integration</div>
+        </div>
+        <div class="section-body">
+          <div class="field-row" *ngIf="newKeyPlaintext() as nk">
+            <div class="key-info">
+              <div class="key-name">Save this key now — it won't be shown again</div>
+              <div class="key-val mono">{{ nk }}</div>
+            </div>
+          </div>
+          <div class="divider" *ngIf="newKeyPlaintext()"></div>
+          <div class="key-item" *ngFor="let k of apiKeys()">
+            <div class="key-info">
+              <div class="key-name">{{ k.name }}</div>
+              <div class="key-meta">Created {{ k.created_at | date:'medium' }} · Last used {{ k.last_used ? (k.last_used | date:'medium') : 'never' }}</div>
+            </div>
+            <div class="key-val mono">{{ k.key_preview }}</div>
+            <div class="act-btn danger" (click)="revokeKey(k.id)">Revoke</div>
+          </div>
+          <div class="divider"></div>
+          <div class="add-key-btn" (click)="generateKey()">+ Generate New API Key</div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Saved notification -->
+    <div class="save-toast" *ngIf="saved">✓ Settings saved</div>
+  </div>
+</div>

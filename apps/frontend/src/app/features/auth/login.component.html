@@ -1,0 +1,33 @@
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg viewBox="0 0 20 20"><path d="M3 4h14v2H3V4zm0 5h14v2H3V9zm0 5h8v2H3v-2z"/></svg>
+    </div>
+    <div class="auth-title">Log<span>Pulse</span></div>
+    <div class="auth-subtitle">Sign in to your organisation's workspace</div>
+
+    <form (ngSubmit)="submit()">
+      @if (error()) {
+        <div class="auth-error">{{ error() }}</div>
+      }
+
+      <div class="auth-field">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" [(ngModel)]="email" autocomplete="email" required />
+      </div>
+
+      <div class="auth-field">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" [(ngModel)]="password" autocomplete="current-password" required />
+      </div>
+
+      <button class="auth-submit" type="submit" [disabled]="loading() || !email || !password">
+        {{ loading() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+
+    <div class="auth-switch">
+      Don't have an organisation account? <a routerLink="/register">Create one</a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,42 @@
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg viewBox="0 0 20 20"><path d="M3 4h14v2H3V4zm0 5h14v2H3V9zm0 5h8v2H3v-2z"/></svg>
+    </div>
+    <div class="auth-title">Verify your <span>email</span></div>
+    <div class="auth-subtitle">Enter the 6-digit code sent to {{ email || 'your email' }}</div>
+
+    @if (devCode()) {
+      <div class="auth-error" style="background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.25);color:var(--accent)">
+        Dev mode — no email was actually sent. Your code is <strong class="mono">{{ devCode() }}</strong>.
+      </div>
+    }
+
+    <form (ngSubmit)="submit()">
+      @if (error()) {
+        <div class="auth-error">{{ error() }}</div>
+      }
+      @if (info() && !error()) {
+        <div class="auth-error" style="background:rgba(0,255,156,0.08);border-color:rgba(0,255,156,0.25);color:var(--green)">{{ info() }}</div>
+      }
+
+      <div class="auth-field">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" [(ngModel)]="email" autocomplete="email" required />
+      </div>
+
+      <div class="auth-field">
+        <label for="code">Verification code</label>
+        <input id="code" type="text" name="code" [(ngModel)]="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required />
+      </div>
+
+      <button class="auth-submit" type="submit" [disabled]="loading() || !email || code.length !== 6">
+        {{ loading() ? 'Verifying…' : 'Verify' }}
+      </button>
+    </form>
+
+    <div class="auth-switch">
+      Didn't get a code? <a (click)="resend()">Resend</a> · <a routerLink="/login">Back to sign in</a>
+    </div>
+  </div>
+</div>

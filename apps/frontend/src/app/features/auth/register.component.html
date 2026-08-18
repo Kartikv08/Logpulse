@@ -1,0 +1,43 @@
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg viewBox="0 0 20 20"><path d="M3 4h14v2H3V4zm0 5h14v2H3V9zm0 5h8v2H3v-2z"/></svg>
+    </div>
+    <div class="auth-title">Log<span>Pulse</span></div>
+    <div class="auth-subtitle">Create an organisation workspace</div>
+
+    <form (ngSubmit)="submit()">
+      @if (error()) {
+        <div class="auth-error">{{ error() }}</div>
+      }
+
+      <div class="auth-field">
+        <label for="orgName">Organisation name</label>
+        <input id="orgName" type="text" name="orgName" [(ngModel)]="orgName" autocomplete="organization" required />
+      </div>
+
+      <div class="auth-field">
+        <label for="name">Your name</label>
+        <input id="name" type="text" name="name" [(ngModel)]="name" autocomplete="name" required />
+      </div>
+
+      <div class="auth-field">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" [(ngModel)]="email" autocomplete="email" required />
+      </div>
+
+      <div class="auth-field">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" [(ngModel)]="password" autocomplete="new-password" required />
+      </div>
+
+      <button class="auth-submit" type="submit" [disabled]="loading() || !orgName || !name || !email || !password">
+        {{ loading() ? 'Creating…' : 'Create account' }}
+      </button>
+    </form>
+
+    <div class="auth-switch">
+      Already have an account? <a routerLink="/login">Sign in</a>
+    </div>
+  </div>
+</div>

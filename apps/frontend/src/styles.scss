@@ -1,0 +1,166 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+/* ── Design tokens ─────────────────────────────────────────────────── */
+:root {
+  --bg:      #080C10;
+  --bg2:     #0D1117;
+  --bg3:     #131B24;
+  --bg4:     #1A2535;
+  --border:  #1E2D3D;
+  --border2: #243447;
+
+  --accent:  #00D4FF;
+  --text1:   #E8F0F8;
+  --text2:   #8BA3BC;
+  --text3:   #4A6580;
+
+  --red:     #FF4444;
+  --yellow:  #FFB800;
+  --green:   #00FF9C;
+  --blue:    #00D4FF;
+}
+
+/* ── Reset ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: 'IBM Plex Sans', sans-serif;
+  color: var(--text2);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+  lp-root is Angular's custom element — it sits between <body> and our
+  template. It must fill the body completely and pass that height down.
+  display:flex + height:100% is the only reliable way.
+*/
+lp-root {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/*
+  Every routed feature component (dashboard, log-explorer, alerts, settings)
+  is rendered INSIDE .lp-page by the router. Angular renders it as a custom
+  element host (lp-dashboard, lp-log-explorer etc.) which by default is
+  display:inline which collapses it to 0 height.
+
+  This global rule makes ALL component host elements stretch to fill their
+  parent — the cleanest way to handle it without touching each component.
+*/
+lp-dashboard,
+lp-log-explorer,
+lp-alerts,
+lp-settings {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── Shared topbar ──────────────────────────────────────────────────── */
+.topbar {
+  height: 48px;
+  min-height: 48px;       /* never collapse */
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.topbar-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text1);
+  letter-spacing: 0.02em;
+}
+.topbar-title span { color: var(--accent); }
+.topbar-spacer { flex: 1; }
+.topbar-btn {
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: var(--text2);
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  transition: border-color 0.15s;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Status pill ────────────────────────────────────────────────────── */
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0,255,156,0.08);
+  border: 1px solid rgba(0,255,156,0.2);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--green);
+}
+.pulse {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: lp-pulse 1.5s ease-in-out infinite;
+}
+@keyframes lp-pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+/* ── Panel ──────────────────────────────────────────────────────────── */
+.panel {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.panel-head {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 16px;
+}
+.panel-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; font-weight: 500;
+  color: var(--text1); letter-spacing: 0.04em; flex: 1;
+}
+.panel-badge {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  background: rgba(0,212,255,0.1); color: var(--blue);
+  border: 1px solid rgba(0,212,255,0.2); border-radius: 3px; padding: 2px 7px;
+}
+
+/* ── Level badges ───────────────────────────────────────────────────── */
+.lv {
+  display: inline-flex; align-items: center;
+  border-radius: 3px; padding: 2px 6px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500;
+}
+.lv-info  { background: rgba(0,212,255,0.1);  color: var(--blue); }
+.lv-warn  { background: rgba(255,184,0,0.1);  color: var(--yellow); }
+.lv-error { background: rgba(255,68,68,0.1);  color: var(--red); }
+.lv-fatal { background: rgba(255,68,68,0.2);  color: var(--red); border: 1px solid rgba(255,68,68,0.3); }
+.lv-debug { background: rgba(74,101,128,0.2); color: var(--text3); }
+
+/* ── Monospace ──────────────────────────────────────────────────────── */
+.mono { font-family: 'IBM Plex Mono', monospace; }

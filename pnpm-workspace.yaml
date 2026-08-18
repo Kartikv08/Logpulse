@@ -1,0 +1,9 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: true
+  nice-napi: true
+overrides:
+  ioredis: 5.11.1

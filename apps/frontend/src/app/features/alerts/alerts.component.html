@@ -1,0 +1,151 @@
+<div class="topbar">
+    <div class="topbar-title">LOGPULSE <span>/ Alerts</span></div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-btn" (click)="activeTab = 'events'">Events</div>
+    <div class="topbar-btn" (click)="activeTab = 'rules'">Rules</div>
+  </div>
+
+  <div class="content">
+    <!-- Summary cards -->
+    <div class="alert-summary">
+      <div class="sum-card">
+        <div class="sum-icon" style="background:rgba(255,68,68,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" width="18" height="18">
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div class="sum-text">
+          <div class="sum-num" style="color:var(--red)">{{ openCritical }}</div>
+          <div class="sum-label">CRITICAL OPEN</div>
+        </div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-icon" style="background:rgba(255,184,0,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" width="18" height="18">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>
+          </svg>
+        </div>
+        <div class="sum-text">
+          <div class="sum-num" style="color:var(--yellow)">{{ openHigh }}</div>
+          <div class="sum-label">HIGH OPEN</div>
+        </div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-icon" style="background:rgba(0,212,255,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" width="18" height="18">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+        <div class="sum-text">
+          <div class="sum-num" style="color:var(--accent)">{{ acknowledged }}</div>
+          <div class="sum-label">ACKNOWLEDGED</div>
+        </div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-icon" style="background:rgba(0,255,156,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" width="18" height="18">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div class="sum-text">
+          <div class="sum-num" style="color:var(--green)">{{ resolved }}</div>
+          <div class="sum-label">RESOLVED TODAY</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panels-row">
+      <!-- Alert events list -->
+      <div class="alert-list-panel" *ngIf="activeTab === 'events'">
+        <div class="panel-head">
+          <div class="panel-title">ALERT EVENTS</div>
+          <div class="tab-row">
+            <div class="tab" [class.active]="eventFilter === 'all'" (click)="eventFilter = 'all'">ALL</div>
+            <div class="tab" [class.active]="eventFilter === 'open'" (click)="eventFilter = 'open'">OPEN</div>
+            <div class="tab" [class.active]="eventFilter === 'acknowledged'" (click)="eventFilter = 'acknowledged'">ACK</div>
+            <div class="tab" [class.active]="eventFilter === 'resolved'" (click)="eventFilter = 'resolved'">RESOLVED</div>
+          </div>
+        </div>
+
+        <div *ngFor="let evt of filteredEvents">
+          <div class="alert-item"
+               [class.open]="evt.status === 'open'"
+               [class.warn]="evt.severity === 'high' || evt.severity === 'medium'"
+               [class.ack]="evt.status === 'acknowledged'"
+               [class.resolved]="evt.status === 'resolved'">
+            <div class="alert-top-row">
+              <span class="sev-badge" [class]="'CRITICAL' === evt.severity.toUpperCase() ? 'sev-badge CRITICAL' : evt.severity === 'high' ? 'sev-badge HIGH' : 'sev-badge MED'">
+                {{ evt.severity.toUpperCase() }}
+              </span>
+              <div class="alert-title">{{ evt.ruleName }}</div>
+              <div class="alert-status" [class]="'status-' + evt.status">{{ evt.status.toUpperCase() }}</div>
+            </div>
+            <div class="alert-meta">
+              <span class="svc">{{ evt.service }}</span>
+              <span>{{ evt.firedAt | date:'HH:mm:ss' }}</span>
+              <span *ngIf="evt.resolvedAt">→ resolved {{ evt.resolvedAt | date:'HH:mm:ss' }}</span>
+            </div>
+            <div class="alert-message">{{ evt.message }}</div>
+            <div class="alert-actions" *ngIf="evt.status === 'open'">
+              <div class="act-btn" (click)="acknowledge(evt)">Acknowledge</div>
+              <div class="act-btn resolve" (click)="resolve(evt)">Resolve</div>
+            </div>
+            <div class="alert-actions" *ngIf="evt.status === 'acknowledged'">
+              <div class="act-btn resolve" (click)="resolve(evt)">Mark Resolved</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty" *ngIf="filteredEvents.length === 0">
+          No events match the current filter
+        </div>
+      </div>
+
+      <!-- Alert rules list -->
+      <div class="alert-list-panel" *ngIf="activeTab === 'rules'">
+        <div class="panel-head">
+          <div class="panel-title">ALERT RULES</div>
+          <div class="panel-badge">{{ rules.length }} rules</div>
+        </div>
+
+        <div class="rule-item" *ngFor="let rule of rules" [class.disabled]="!rule.enabled">
+          <div class="rule-top">
+            <span class="sev-badge" [class]="'CRITICAL' === rule.severity.toUpperCase() ? 'sev-badge CRITICAL' : rule.severity === 'high' ? 'sev-badge HIGH' : 'sev-badge MED'">
+              {{ rule.severity.toUpperCase() }}
+            </span>
+            <div class="rule-name">{{ rule.name }}</div>
+            <div class="toggle" [class.on]="rule.enabled" (click)="toggleRule(rule)">
+              <div class="toggle-knob"></div>
+            </div>
+          </div>
+          <div class="rule-meta">
+            <span>{{ rule.conditionType }}</span>
+            <span *ngIf="rule.service" class="svc">{{ rule.service }}</span>
+            <span *ngIf="rule.level">level: {{ rule.level }}</span>
+            <span>window: {{ rule.windowSeconds }}s</span>
+            <span>threshold: {{ rule.threshold }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: recent timeline -->
+      <div class="timeline-panel">
+        <div class="panel-head">
+          <div class="panel-title">RECENT TIMELINE</div>
+        </div>
+        <div class="timeline">
+          <div class="tl-item" *ngFor="let evt of events.slice(0, 8)">
+            <div class="tl-dot" [class]="'tl-' + evt.severity"></div>
+            <div class="tl-body">
+              <div class="tl-name">{{ evt.ruleName }}</div>
+              <div class="tl-meta">
+                <span class="svc">{{ evt.service }}</span> · {{ evt.firedAt | date:'HH:mm' }}
+                <span class="tl-status" [class]="'status-' + evt.status">{{ evt.status }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

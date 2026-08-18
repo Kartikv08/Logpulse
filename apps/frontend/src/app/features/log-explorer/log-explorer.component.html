@@ -1,0 +1,129 @@
+<div class="topbar">
+    <div class="topbar-title">LOGPULSE <span>/ Log Explorer</span></div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-btn" (click)="liveMode = !liveMode">
+      <span *ngIf="liveMode"><span class="pulse"></span> LIVE</span>
+      <span *ngIf="!liveMode">▶ Go Live</span>
+    </div>
+    <div class="topbar-btn" (click)="exportCsv()">Export CSV</div>
+  </div>
+
+  <div class="content">
+    <!-- Filter sidebar -->
+    <div class="filters">
+      <div class="filter-section">
+        <div class="filter-title">SEARCH</div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="search-input" [(ngModel)]="searchQuery" (ngModelChange)="onSearch()" placeholder="Search messages…" />
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-title">TIME RANGE</div>
+        <div class="time-btns">
+          <div class="time-btn" [class.active]="timeRange === 15" (click)="setTimeRange(15)">15m</div>
+          <div class="time-btn" [class.active]="timeRange === 60" (click)="setTimeRange(60)">1h</div>
+          <div class="time-btn" [class.active]="timeRange === 360" (click)="setTimeRange(360)">6h</div>
+          <div class="time-btn" [class.active]="timeRange === 1440" (click)="setTimeRange(1440)">24h</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="filter-section">
+        <div class="filter-title">LOG LEVEL</div>
+        <div class="check-list">
+          <div class="check-item" *ngFor="let lvl of levels" (click)="toggleLevel(lvl.key)">
+            <div class="check-box" [class.checked]="selectedLevels.has(lvl.key)">
+              <svg *ngIf="selectedLevels.has(lvl.key)" viewBox="0 0 12 12" stroke-width="2.5"><polyline points="1,6 4.5,9.5 11,2"/></svg>
+            </div>
+            <div class="level-dot" [style.background]="lvl.color"></div>
+            <div class="check-label">{{ lvl.label }}</div>
+            <div class="check-count">{{ countByLevel(lvl.key) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="filter-section">
+        <div class="filter-title">SERVICE</div>
+        <div class="check-list">
+          <div class="check-item" *ngFor="let svc of services" (click)="toggleService(svc)">
+            <div class="check-box" [class.checked]="selectedServices.has(svc)">
+              <svg *ngIf="selectedServices.has(svc)" viewBox="0 0 12 12" stroke-width="2.5"><polyline points="1,6 4.5,9.5 11,2"/></svg>
+            </div>
+            <div class="check-label">{{ svc }}</div>
+            <div class="check-count">{{ countByService(svc) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-section" style="margin-top:auto">
+        <div class="clear-btn" (click)="clearFilters()">Clear all filters</div>
+      </div>
+    </div>
+
+    <!-- Results area -->
+    <div class="results">
+      <div class="results-head">
+        <div class="result-count">
+          <strong>{{ filteredLogs.length }}</strong> of {{ allLogs.length }} results
+        </div>
+        <div class="sort-btn" (click)="toggleSort()">
+          {{ sortDesc ? '↓ Newest first' : '↑ Oldest first' }}
+        </div>
+        <div class="export-btn" (click)="exportCsv()">↓ Export</div>
+      </div>
+
+      <div class="log-list">
+        <div *ngFor="let log of displayedLogs; trackBy: trackById">
+          <div class="log-entry"
+               [class.expanded]="expandedId === log.id"
+               [class.error]="log.level === 'error' || log.level === 'fatal'"
+               [class.warn]="log.level === 'warn'"
+               (click)="toggleExpand(log.id)">
+            <div class="log-top">
+              <div class="ts mono">{{ log.timestamp | date:'HH:mm:ss.SSS' }}</div>
+              <div><span class="lv" [class]="'lv-' + log.level">{{ log.level.toUpperCase() }}</span></div>
+              <div class="svc mono">{{ log.service }}</div>
+              <div class="msg mono">{{ log.message }}</div>
+              <div class="dur mono" [class.slow]="(log.durationMs ?? 0) > 500">
+                {{ log.durationMs ? log.durationMs + 'ms' : '—' }}
+              </div>
+            </div>
+
+            <!-- Expanded detail -->
+            <div class="log-detail" *ngIf="expandedId === log.id">
+              <div class="detail-grid">
+                <div class="dk">timestamp</div>   <div class="dv">{{ log.timestamp }}</div>
+                <div class="dk">level</div>        <div class="dv" [class.red]="log.level === 'error' || log.level === 'fatal'">{{ log.level }}</div>
+                <div class="dk">service</div>      <div class="dv" style="color:var(--accent)">{{ log.service }}</div>
+                <div class="dk">trace_id</div>     <div class="dv">{{ log.traceId ?? '—' }}</div>
+                <div class="dk">duration_ms</div>  <div class="dv" [class.slow]="(log.durationMs ?? 0) > 500">{{ log.durationMs ?? '—' }}</div>
+                <div class="detail-divider"></div>
+                <div class="dk">message</div>      <div class="dv">{{ log.message }}</div>
+                <div class="detail-divider"></div>
+                <div class="dk">meta</div>
+                <div class="dv">
+                  <div class="meta-json">
+                    <span *ngFor="let kv of metaEntries(log.meta)">
+                      <span class="json-key">"{{ kv.k }}"</span>: <span [ngClass]="typeof(kv.v) === 'number' ? 'json-num' : 'json-str'">{{ kv.v }}</span><br>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="load-more" *ngIf="displayedLogs.length < filteredLogs.length" (click)="loadMore()">
+          Load {{ remaining }} more…
+        </div>
+        <div class="empty" *ngIf="filteredLogs.length === 0">
+          No logs match the current filters
+        </div>
+      </div>
+    </div>
+  </div>
