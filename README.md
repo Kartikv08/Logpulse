@@ -15,7 +15,7 @@ Producers (SDK / HTTP)
 │   Ingest Gateway    │ ← Fastify — rate limit, API key auth, validate
 │  @logpulse/ingest   │
 └─────────────────────┘
-       │  Kafka topic: logs.{projectId}
+       │  Kafka topic: "logs" (partitioned by project_id)
        ▼
 ┌─────────────────────┐
 │    Kafka Broker     │ ← Buffer & replay
@@ -74,15 +74,25 @@ logpulse/
 │   ├── alert-engine/      ← Rule evaluator + dispatcher (Slack/email/PD/webhook)
 │   └── frontend/          ← Angular 17 app (port 4200)
 │       └── src/app/
-│           ├── core/      ← api.service.ts, live-tail.service.ts
-│           └── features/  ← dashboard, log-explorer, alerts, settings
+│           ├── core/      ← api.service.ts, auth.service.ts, auth.guard.ts, project.service.ts, live-tail.service.ts
+│           └── features/  ← auth (login/register/verify-email), dashboard, log-explorer, alerts, settings
 ├── packages/
 │   └── shared-types/      ← TypeScript interfaces shared by all apps
 └── infra/
     ├── docker/            ← docker-compose.yml (CH + Redis + PG + Kafka + Kafka-UI)
     ├── clickhouse/        ← schema.sql (MergeTree + materialized views)
-    └── postgres/          ← 001_init.sql (migrations + seed data)
+    └── postgres/          ← 001_init.sql, 002_email_verification.sql, 003_logs_table.sql
 ```
+
+### Running without Kafka/ClickHouse
+
+The backend and alert-engine both check `CLICKHOUSE_URL` at startup — if it's
+unset, logs are stored and queried straight from Postgres's `logs` table
+(see `003_logs_table.sql`) instead of going through Kafka → worker →
+ClickHouse. Ingestion in that mode goes directly through the backend's own
+`POST /v1/logs/ingest`, so `worker` and `ingest-gateway` aren't needed at
+all. Useful for a lightweight deploy; local dev defaults to the full
+Kafka/ClickHouse path via `apps/*/.env.example`.
 
 ---
 
@@ -103,10 +113,12 @@ docker compose -f infra/docker/docker-compose.yml ps
 ### Step 2 — Apply DB schemas
 
 ```bash
-# PostgreSQL — users, projects, alert rules, saved searches
+# PostgreSQL — users, projects, alert rules, saved searches, logs table
 pnpm db:migrate
-# or manually:
+# or manually, in order:
 psql postgres://logpulse:logpulse_dev@localhost:5432/logpulse -f infra/postgres/001_init.sql
+psql postgres://logpulse:logpulse_dev@localhost:5432/logpulse -f infra/postgres/002_email_verification.sql
+psql postgres://logpulse:logpulse_dev@localhost:5432/logpulse -f infra/postgres/003_logs_table.sql
 
 # ClickHouse — logs table + materialized views
 cat infra/clickhouse/schema.sql | clickhouse-client --multiquery
@@ -127,7 +139,8 @@ pnpm --filter @logpulse/shared-types build
 # All 5 services at once (backend + frontend + worker + ingest + alerts)
 pnpm dev
 
-# Or without Kafka/infra (in-memory fallback active):
+# Backend + frontend only — pair with an unset CLICKHOUSE_URL (see
+# "Running without Kafka/ClickHouse" above) if infra isn't running:
 pnpm dev:no-infra
 ```
 
@@ -146,11 +159,21 @@ pnpm dev:no-infra
 ### Auth
 
 ```bash
-POST /v1/auth/login      { email, password }
-POST /v1/auth/register   { email, name, password, orgName }
-GET  /v1/auth/me         (Bearer token required)
-POST /v1/auth/refresh    (Bearer token required)
+POST /v1/auth/register      { email, name, password, orgName }
+                             → 201 { user, requiresVerification: true, devCode? }
+                             creates the org + user but does NOT log in yet
+POST /v1/auth/verify-email  { email, code }        → { token, user, org }
+POST /v1/auth/resend-code   { email }               → { requiresVerification, devCode? }
+POST /v1/auth/login         { email, password }     → { token, user, org }
+                             401 if the password is wrong, 403 + requiresVerification
+                             if the account hasn't been verified yet
+GET  /v1/auth/me            (Bearer token required) → { user, org }
+POST /v1/auth/refresh       (Bearer token required)
 ```
+
+`devCode` is only present when `NODE_ENV !== 'production'` — no email
+provider is wired up, so in dev the verification code comes back directly in
+the API response instead of being emailed.
 
 ### Logs
 
@@ -229,11 +252,16 @@ WS  /v1/live/:projectId/tail
 
 ## Sending Logs (SDK usage)
 
+Both endpoints authenticate the same way — a project's real API key in the
+`x-api-key` header (get one from Settings → Ingest & SDK after creating a
+project, or the response of `POST /v1/projects`). There's no fallback to a
+client-supplied project ID; an invalid or missing key is rejected with 401.
+
 ```bash
-# Via ingest gateway (production path)
+# Via ingest gateway (Kafka → worker → ClickHouse path)
 curl -X POST http://localhost:3001/v1/ingest/logs \
   -H "Content-Type: application/json" \
-  -H "x-api-key: lp_live_demo_key_001" \
+  -H "x-api-key: <your project's api key>" \
   -d '{
     "service": "my-api",
     "logs": [
@@ -242,12 +270,18 @@ curl -X POST http://localhost:3001/v1/ingest/logs \
     ]
   }'
 
-# Via backend API (dev path, no Kafka needed)
+# Via backend API directly — same auth, and the only ingestion path when
+# running without Kafka/ClickHouse (writes straight to Postgres)
 curl -X POST http://localhost:3000/v1/logs/ingest \
   -H "Content-Type: application/json" \
-  -H "x-project-id: proj_001" \
+  -H "x-api-key: <your project's api key>" \
   -d '{ "service": "my-api", "logs": [{ "level": "info", "message": "Hello" }] }'
 ```
+
+A small script at `scripts/simulate-traffic.mjs` sends a continuous stream
+of realistic fake traffic for local testing:
+`node scripts/simulate-traffic.mjs <apiKey>` (add `--burst` to also trip the
+seeded "Payment service errors" alert rule).
 
 ---
 
@@ -279,14 +313,25 @@ Then register the route in `src/app/app.config.ts` and add a nav icon in `app.co
 
 ---
 
-## Environment variables (all .env.example files are seeded)
+## Environment variables
 
-| App             | Key env vars                                         |
-|-----------------|------------------------------------------------------|
-| backend         | `POSTGRES_URL`, `REDIS_HOST`, `CLICKHOUSE_URL`, `KAFKA_BROKERS`, `JWT_SECRET` |
-| ingest-gateway  | `KAFKA_BROKERS`, `REDIS_HOST`, `POSTGRES_URL`        |
-| worker          | `KAFKA_BROKERS`, `REDIS_HOST`, `CLICKHOUSE_URL`      |
-| alert-engine    | `POSTGRES_URL`, `CLICKHOUSE_URL`, `REDIS_HOST`       |
+Copy each app's `.env.example` to `.env` (gitignored) and fill in real
+values — local dev defaults already match `docker-compose.yml`.
+
+| App             | Key env vars                                                    |
+|-----------------|-------------------------------------------------------------------|
+| backend         | `POSTGRES_URL`, `REDIS_HOST`/`REDIS_PORT` or `REDIS_URL`, `CLICKHOUSE_URL`*, `KAFKA_BROKERS`*, `JWT_SECRET` |
+| ingest-gateway  | `KAFKA_BROKERS`, `REDIS_HOST`/`REDIS_PORT` or `REDIS_URL`, `POSTGRES_URL` |
+| worker          | `KAFKA_BROKERS`, `REDIS_HOST`/`REDIS_PORT` or `REDIS_URL`, `CLICKHOUSE_URL` |
+| alert-engine    | `POSTGRES_URL`, `CLICKHOUSE_URL`*, `REDIS_HOST`/`REDIS_PORT` or `REDIS_URL` |
+
+`REDIS_URL` (a full `redis://` or `rediss://` connection string) takes
+priority over `REDIS_HOST`/`REDIS_PORT` when set — needed for any managed
+Redis provider that requires a password/TLS, since those can't be expressed
+as a bare host/port pair.
+
+\* Leave `CLICKHOUSE_URL` unset on the backend and alert-engine to run in
+Postgres-only mode — see "Running without Kafka/ClickHouse" above.
 
 ---
 

@@ -17,7 +17,7 @@
     "infra:up": "docker compose -f infra/docker/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker/docker-compose.yml down",
     "infra:logs": "docker compose -f infra/docker/docker-compose.yml logs -f",
-    "db:migrate": "psql \"postgres://logpulse:logpulse_dev@localhost:5432/logpulse\" -f infra/postgres/001_init.sql",
+    "db:migrate": "psql \"postgres://logpulse:logpulse_dev@localhost:5432/logpulse\" -f infra/postgres/001_init.sql && psql \"postgres://logpulse:logpulse_dev@localhost:5432/logpulse\" -f infra/postgres/002_email_verification.sql && psql \"postgres://logpulse:logpulse_dev@localhost:5432/logpulse\" -f infra/postgres/003_logs_table.sql",
     "db:schema": "cat infra/clickhouse/schema.sql | clickhouse-client --multiquery"
   },
   "devDependencies": {

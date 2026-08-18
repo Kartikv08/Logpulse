@@ -65,9 +65,12 @@ app.get('/', async () => ({
   name:    'LogPulse API',
   version: '0.2.0',
   routes: [
-    'POST /v1/auth/login',
     'POST /v1/auth/register',
+    'POST /v1/auth/verify-email',
+    'POST /v1/auth/resend-code',
+    'POST /v1/auth/login',
     'GET  /v1/auth/me',
+    'POST /v1/auth/refresh',
     'GET  /v1/logs            ?projectId,level,service,search,traceId,from,to,limit,cursor',
     'POST /v1/logs/ingest',
     'GET  /v1/logs/stats      ?projectId,windowMinutes',
